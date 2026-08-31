@@ -1,4 +1,5 @@
 # agent.py
+import math
 import random
 from collections import deque
 import heapq
@@ -93,8 +94,9 @@ class SearchAgent:
 
     def sense_and_act(self, percept: dict) -> str:
         if not self.plan:
-            food_targets = percept['all_food']
-            if not food_targets:
+            food_targets = percept.get('all_food', [])
+            remaining_food = percept.get('remaining_food', 0)
+            if not food_targets or remaining_food == 0:
                 return 'Stay'
 
             start_pos = percept['agent_pos']
@@ -107,6 +109,8 @@ class SearchAgent:
                 self.plan = self.dfs_search(start_pos, closest_food, percept['walls'], percept['grid_size'])
             elif self.active_algo == 'UCS':
                 self.plan = self.ucs_search(start_pos, closest_food, percept['walls'], percept['grid_size'])
+            elif self.active_algo == 'AStar':
+                self.plan = self.astar_search(start_pos, closest_food, percept['walls'], percept['grid_size'])
                 
         if self.plan:
             return self.plan.pop(0)
@@ -172,3 +176,55 @@ class SearchAgent:
                     heapq.heappush(pq, (new_cost, nxt, path + [action]))
         return []
 
+    def manhattan_distance(self, pos, goal):
+            x1, y1 = pos
+            x2, y2 = goal
+            return abs(x1 - x2) + abs(y1 - y2)
+    
+    def euclidean_distance(self, pos, goal):
+        x1, y1 = pos
+        x2, y2 = goal
+        return math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
+
+    def astar_search(self, start_pos, goal_pos, walls, grid_size, heuristic_type='manhattan'):
+        walls = set(walls)
+        priority_queue = []
+        reached_states = set()
+
+        if heuristic_type == 'euclidean':
+            heuristic = self.euclidean_distance
+        else:
+            heuristic = self.manhattan_distance
+
+        start_h = heuristic(start_pos, goal_pos)
+        heapq.heappush(priority_queue, (start_h, 0, start_pos, []))
+
+        while priority_queue:
+            f_cost, g_cost, current_pos, path_taken = heapq.heappop(priority_queue)
+
+            if current_pos == goal_pos:
+                return path_taken
+
+            if current_pos in reached_states:
+                continue
+
+            reached_states.add(current_pos)
+
+            x, y = current_pos
+            w, h = grid_size
+            moves = {'Up': (x, y + 1), 'Down': (x, y - 1), 'Left': (x - 1, y), 'Right': (x + 1, y)}
+
+            for action, next_pos in moves.items():
+                nx, ny = next_pos
+                if 0 <= nx < w and 0 <= ny < h and next_pos not in walls and next_pos not in reached_states:
+                    new_g_cost = g_cost + 1
+                    new_h_cost = heuristic(next_pos, goal_pos)
+                    new_f_cost = new_g_cost + new_h_cost
+                    heapq.heappush(priority_queue, (new_f_cost, new_g_cost, next_pos, path_taken + [action]))
+
+        return []
+
+if __name__ == "__main__":
+    agent = SearchAgent()
+    print(agent.manhattan_distance((0, 0), (3, 4)))
+    print(agent.euclidean_distance((0, 0), (3, 4)))

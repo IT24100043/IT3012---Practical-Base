@@ -266,10 +266,9 @@ if __name__ == "__main__":
     import agent
     root = tk.Tk()
     
-    # Try a larger grid size like 12x12 with 15 food and 3 opponents!
-    # To test the failure of the simple reflex agent, comment out ModelBasedAgent and uncomment SimpleReflexAgent.
-    # test_agent = agent.SimpleReflexAgent()
+    # Use the SearchAgent with A* enabled for optimized pathfinding.
     test_agent = agent.SearchAgent()
+    test_agent.active_algo = 'AStar'
     
     app = GridGameGUI(root, width=12, height=12, num_food=15, num_opponents=0, agent=test_agent)
     root.mainloop()
